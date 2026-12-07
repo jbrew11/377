@@ -1,0 +1,629 @@
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+##  ECN 377 FINAL: EXAM-DAY R SCRIPT
+##  Built from: your D01-D26 starters, Dr. Loh's R_cmds guide, his past
+##  class code, Exam 1, and Problem Sets 14 & 15.
+##
+##  HOW TO USE IT ON THE EXAM
+##   1. Find the section that matches the question type.
+##   2. Change the numbers / dataset / variable names on the lines marked  # <-
+##   3. Run those lines (Ctrl+Enter). Round to the hundredths at the very END.
+##   4. Upload this file at the end for partial credit (last exam question).
+##
+##  CONTENTS
+##   PART A  Setup + basic calculations (percent change, vectors)
+##   PART B  Sample statistics (mean, var, sd, cov, cor)
+##   PART C  Population: probability tables, E[], Var(), Cov(), Cor()
+##   PART D  Simple regression BY HAND (small vectors / given summary numbers)
+##   PART E  Simple regression with REAL DATA (wooldridge)
+##   PART F  Multiple regression (Ch. 3): predictions, OVB, standard errors
+##   PART G  Ch. 4 INFERENCE: t-stats, critical values, decisions
+##   PART H  Ch. 4: p-values and confidence intervals
+##   PART I  Concept answers (multiple choice cheat sheet)
+##
+##  >>> FINDING THE RIGHT SECTION FAST <<<
+##   * Cmd+Shift+O  opens the OUTLINE on the right: click any PART or ---- section to jump there.
+##   * Cmd+F        searches. Type the SEARCH word from the table below.
+##   * Cmd+Enter    runs the current line (or the lines you highlighted).
+##   * Cmd+Option+O folds everything up; click the little arrows to open one section.
+##
+##  IF THE QUESTION SAYS...                                   SEARCH FOR (Cmd+F)
+##  ----------------------------------------------------------------------------------
+##  rounding / "round to the hundredths"                      Rounding
+##  "percent" vs "percentage points", proportion -> percent   Percent change  /  Proportion
+##  vectors, c(1:5), X * Y; ls, ncol, nrow, new variable      Vector arithmetic  /  Dataset basics
+##  mean / sd / variance / covariance / correlation of
+##     a list of numbers like x = (9, 5, 12, 2)               PART B
+##  correlation from given Sxy, Sx, Sy (or a variance)        Correlation from GIVEN
+##  units changed (dollars -> thousands, % -> decimal)        Units
+##  a TABLE of probabilities P(X = x, Y = y), E[X], E[XY]     PART C
+##  0/1 coin flips table, independent -> Cov = 0             coin flips
+##  E[Y | X = 1] from a TABLE                                 from a joint TABLE
+##  Var(aX + bY), sd(4X - 7), E[4X + 5Y - 3]                  linear combinations
+##  average of y AMONG a group (educ = 12, female = 1)        Conditional expectation
+##  OLS slope / intercept / residual from small x, y lists    PART D
+##  fitted value + residual -> actual y, over/under-predict   Given yhat
+##  residual from a GIVEN equation + actual value             Residual from a GIVEN
+##  residuals sum to 0, sum x*uhat, ybar from b0 + b1*xbar    Algebraic properties
+##  SST, SSE, SSR, R^2, n and S_y^2                           Sums of squares
+##  sd(b1) or se(b1) from sigma, n, S_x / bigger sample       Sampling variance  /  Standard error of the slope
+##  real data: nrow, mean, cor, lm slope, predict, residual
+##     of row k, R^2 as a percent, SSE                        PART E
+##  log(y) or log(x) in the model: % / elasticity             Logs
+##  multiple regression: predicted change, "holding fixed"    PART F
+##  prediction when y is log(...)  ->  exp()                  exp(
+##  omitted variable bias, delta1, formula (3.23)             Omitted variable
+##  sigma-hat, df = n - K - 1, SST_j, R_j^2, se by hand       Standard error by hand  /  standard error of the regression
+##  Exam II-style questions (all types, with answers)         PART F2
+##  t-statistic, H0: beta = 0 or beta = a                     Step 1
+##  critical value c, qt(), one- vs two-sided, given df       Step 2  /  Critical value questions
+##  reject or fail to reject?                                 Step 3
+##  p-value                                                   p-values
+##  confidence interval, confint, lower/upper bound           Confidence intervals
+##  "is 0 (or a) in the interval?"                            Using a CI
+##  multiple choice / "which statement is correct?"           PART I
+##
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART A: SETUP + BASIC CALCULATIONS ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+rm(list = ls())
+library(wooldridge)
+# ?wage1        # <- look up what the variables in any dataset mean
+
+## ---- Percent change vs. percentage-point change (Exam 1 Q3) ----
+old = 5                                   # <- e.g. unemployment 5%
+new = 4                                   # <- falls to 4%
+(new - old) / old * 100                   # PERCENT change:          -20  (fell by 20%)
+new - old                                 # PERCENTAGE-POINT change: -1   (fell by 1 point)
+
+## ---- Ceteris paribus with a given equation (D03, D17) ----
+## quantity = 120 - 9.8*price + 0.03*income
+b1 = -9.8                                 # <- slope on x1
+b2 = 0.03                                 # <- slope on x2
+b1 * (-2) + b2 * 300                      # <- change in y when x1 changes by -2 AND x2 by +300
+
+## ---- Vectors: c(), sum, length, mean ----
+x = c(59, rep(3, 7))                      # <- Exam 1 Q13: 8 numbers, first is 59, rest are 3
+sum(x)
+length(x)                                 # n
+mean(x)                                   # -> 10
+
+## ---- Rounding (every answer is "round to the hundredths") ----
+round(10.4567, 2)                         # -> 10.46.  Round ONLY the final answer, never in the middle.
+
+## ---- Proportion <-> percent (D03) ----
+0.250 * 100                               # proportion 0.250 = 25%
+
+## ---- Vector arithmetic (R_cmds guide) ----
+X = c(1, 2, 4, 2, 6); Y = c(2, 4, 3, 1, 5)
+c(1:5)                                    # 1 2 3 4 5   (a run of numbers)
+X + 1; X * 2; X^2; exp(X)                 # element by element
+X * Y; X / Y                              # paired element by element
+
+## ---- Dataset basics (R_cmds guide, D02) ----
+data("wage1")
+ls(wage1)                                 # list the variable names
+ncol(wage1); nrow(wage1)                  # number of variables; number of observations (n)
+summary(wage1$wage)                       # min, quartiles, median, mean, max
+# View(wage1)                             # spreadsheet view (capital V)
+mydata = wage1
+mydata$wagesq = mydata$wage^2             # make a NEW variable inside a dataset
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART B: SAMPLE STATISTICS (data you are GIVEN -> divide by n - 1) ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+x = c(9, 5, 12, 2)                        # <- Exam 1 Q16
+y = c(1, 4, 6, 3)                         # <- any paired y (same length)
+mean(x)
+var(x)                                    # sample variance S_x^2  (divides by n - 1)
+sd(x)                                     # sample sd S_x          -> 4.4 for Q16
+cov(x, y)                                 # sample covariance S_xy
+cor(x, y)                                 # sample correlation
+
+## by hand (if asked to "show work")
+n = length(x)
+sum((x - mean(x))^2) / (n - 1)                       # = var(x)
+sum((x - mean(x)) * (y - mean(y))) / (n - 1)         # = cov(x, y)
+
+## ---- Correlation from GIVEN summary numbers (Exam 1 Q17) ----
+## cor = S_xy / (S_x * S_y).  CAREFUL: if they give a VARIANCE, take sqrt() first!
+Sxy  = -11                                # <- sample covariance
+Sx   = 6                                  # <- sample sd of x       (if variance: Sx = sqrt(var))
+Sy   = sqrt(9)                            # <- sample VARIANCE of y = 9, so sd = sqrt(9)
+Sxy / (Sx * Sy)                           # -> -0.61
+
+## ---- Changing units (Exam 1 Q12) ----
+## Correlation does NOT change when you rescale a variable (e.g. dollars -> thousands).
+## Covariance DOES change (scales by the same factor).  Corr 0.16 stays 0.16.
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART C: POPULATION QUANTITIES FROM A PROBABILITY TABLE ====
+##         (they give P(X = x, Y = y) -> use sum(value * prob), NOT mean/var)
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+xvec    = c(1, 2, 3, 4, 5)                # <- x row of the table
+yvec    = c(6, 5, 4, 3, 2)                # <- y row (same order!)
+probvec = c(1/4, 1/2, 1/12, 1/12, 1/12)   # <- probabilities (must sum to 1)
+sum(probvec)                              # check = 1
+
+EX    = sum(xvec * probvec)               # E[X]
+EY    = sum(yvec * probvec)               # E[Y]
+EXsq  = sum(xvec^2 * probvec)             # E[X^2]
+EYsq  = sum(yvec^2 * probvec)             # E[Y^2]
+EXY   = sum(xvec * yvec * probvec)        # E[XY]
+varX  = EXsq - EX^2                       # Var(X) = E[X^2] - E[X]^2
+varY  = EYsq - EY^2
+sdX   = sqrt(varX)
+sdY   = sqrt(varY)
+covXY = EXY - EX * EY                     # Cov(X,Y) = E[XY] - E[X]E[Y]
+corXY = covXY / (sdX * sdY)               # Cor(X,Y), always between -1 and 1
+c(EX = EX, EY = EY, EXY = EXY, varX = varX, sdX = sdX, covXY = covXY, corXY = corXY)
+## Other functions of X and Y, same idea:  E[g(X,Y)] = sum(g(x,y) * p)
+sum(xvec * yvec^2 * probvec)              # e.g. E[X Y^2]
+
+## ---- Joint table of 0/1 coin flips (D06, D07) ----
+xj = c(0, 0, 1, 1)                        # <- pairs (0,0) (0,1) (1,0) (1,1)
+yj = c(0, 1, 0, 1)
+pj = c(0.4, 0.1, 0.1, 0.4)                # <- joint probabilities
+EX = sum(xj * pj); EY = sum(yj * pj); EXY = sum(xj * yj * pj)
+Cov = EXY - EX * EY
+sdX = sqrt(EX - EX^2); sdY = sqrt(EY - EY^2)   # 0/1 variable: X^2 = X, so sd = sqrt(p(1 - p))
+Cov / (sdX * sdY)                         # -> 0.6
+## INDEPENDENT X and Y (e.g. pj = c(1/4, 1/4, 1/4, 1/4)):
+##   E[XY] = E[X]E[Y]  ->  Cov = 0  ->  Cor = 0
+
+## ---- E[Y | X = x] from a joint TABLE ----
+## E[Y | X = 1] = sum(y * P(X = 1, Y = y)) / P(X = 1)
+sum(yj[xj == 1] * pj[xj == 1]) / sum(pj[xj == 1])   # <- change the 1 -> 0.8
+
+## ---- Rules for linear combinations (Exam 1 Q18, Q20) ----
+##   E[aX + bY + c]  = a E[X] + b E[Y] + c
+##   Var(aX + b)     = a^2 Var(X)          (adding a constant does nothing)
+##   sd(aX + b)      = |a| sd(X)
+##   Var(aX + bY)    = a^2 Var(X) + b^2 Var(Y) + 2ab Cov(X,Y)
+
+## Q18: E[X] = 2, E[X^2] = 19. sd(4X - 7)?
+EX = 2; EXsq = 19                         # <-
+a  = 4                                    # <- multiplier on X (the -7 doesn't matter)
+abs(a) * sqrt(EXsq - EX^2)                # -> 15.49
+
+## Q20: Var(X) = 9, Var(Y) = 4, Cov = -0.8. Var(3X - 3Y)?
+vX = 9; vY = 4; cXY = -0.8                # <-
+a = 3; b = -3                             # <- coefficients (keep the MINUS sign on b!)
+a^2 * vX + b^2 * vY + 2 * a * b * cXY     # -> 131.4
+
+## E[4X + 5Y - 3] with E[X] = 2, E[Y] = 3  (D06)
+4 * 2 + 5 * 3 - 3                         # -> 20
+
+## ---- Conditional expectation from data: E[Y | X = x] (D07) ----
+data("wage1")
+mean(wage1$wage[wage1$educ == 12])        # <- E[wage | educ = 12]  (average within the group)
+var(wage1$wage[wage1$educ == 12])         # <- Var(wage | educ = 12)
+## Conditional means DIFFER by group: E[price | Rolls-Royce] > E[price | Toyota].
+## E[X | X] = X: condition on X and nothing is left to average.
+mean(wage1$educ[wage1$educ == 12])        # -> 12
+## Higher average wage with more educ does NOT prove school raises pay: ability is a confounder.
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART D: SIMPLE REGRESSION BY HAND  (small vectors or given numbers) ====
+##   b1 = cov(x, y) / var(x)        b0 = ybar - b1 * xbar
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+x = c(2, 5, 6, 7, 10)                     # <- Exam 1 Q22
+y = c(2, 6, 9, 10, 7)                     # <-
+b1 = cov(x, y) / var(x)                   # slope     -> 0.71
+b0 = mean(y) - b1 * mean(x)               # intercept
+c(b0 = b0, b1 = b1)
+coef(lm(y ~ x))                           # check: same numbers
+
+## Fitted value and residual for observation i (Exam 1 Q23)
+x = c(4, 5, 6, 8, 9)                      # <-
+y = c(6, 8, 4, 3, 10)                     # <-
+reg  = lm(y ~ x)
+i    = 3                                  # <- which observation
+yhat = reg$coefficients[1] + reg$coefficients[2] * x[i]
+y[i] - yhat                               # residual = actual - fitted  -> -2.12
+reg$residuals[i]                          # same thing
+
+## Prediction at a new x
+b0 + b1 * 4                               # <- predicted y at x = 4
+
+## ---- Given yhat and residual -> actual y (Exam 1 Q6) ----
+yhat_i = 12; uhat_i = -3                  # <-
+yhat_i + uhat_i                           # y = yhat + uhat = 9.  Residual < 0 -> OLS OVER-predicted
+
+## ---- Residual from a GIVEN equation (D10) ----
+## wage-hat = -0.90 + 0.54*educ. A person with educ = 12 earns 9.0
+yhat_i = -0.90 + 0.54 * 12                # <- fitted value -> 5.58
+9.0 - yhat_i                              # residual -> 3.42 > 0 -> OLS UNDER-predicted
+
+## ---- Algebraic properties of OLS (true in EVERY OLS regression) ----
+##  (1) sum of residuals = 0         -> missing residual = -(sum of the others)
+##  (2) sum(x_i * uhat_i) = 0         -> Exam 1 Q28 answer is 0
+##  (3) ybar = b0 + b1 * xbar         -> the line goes through the means
+-(0.1 + 0.9 + 1.6 + 1.4)                  # <- Exam 1 Q27: 5th residual -> -4
+## Q26-type: ybar = b0 + b1 * xbar
+b0_g = 7.9; b1_g = 3; xbar_g = 11         # <- plug in the given numbers
+b0_g + b1_g * xbar_g                      # predicted at xbar = ybar
+## Which candidate line is OLS? -> the one with sum(uhat) = 0 AND the SMALLEST sum(uhat^2).
+
+## ---- Sums of squares and R^2 ----
+##  SST = SSE + SSR       R^2 = SSE/SST = 1 - SSR/SST       SST = (n - 1) * S_y^2
+n = 25; Sy2 = 22                          # <- Exam 1 Q24
+(n - 1) * Sy2                             # SST -> 528
+
+SSE = 113; R2 = 0.46                      # <- Exam 1 Q25
+SST = SSE / R2                            # since R2 = SSE/SST
+SST - SSE                                 # SSR -> 132.65
+
+SST0 = 200; SSR0 = 150                    # <- D12 problem
+1 - SSR0 / SST0                           # R^2
+SSR0 / SST0                               # fraction UNexplained
+
+## ---- Sampling variance of the slope (Theorem 2.2, D16, D20) ----
+##  Var(b1) = sigma^2 / SST_x        sd(b1) = sigma / sqrt(SST_x)     SST_x = (n - 1) * S_x^2
+sigma = 4; n = 26; SX2 = 4                # <-
+SST_x = (n - 1) * SX2
+sigma / sqrt(SST_x)                       # sd(b1)
+## sigma up -> sd up.  n up (or x more spread out) -> SST_x up -> sd down.
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART E: SIMPLE REGRESSION WITH REAL DATA  (Exam 1 Part III style) ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+data("ceosal1")
+nrow(ceosal1)                             # number of observations (CEOs) -> 209
+ncol(ceosal1)                             # number of variables
+mean(ceosal1$roe)                         # sample mean -> 17.18
+cor(ceosal1$salary, ceosal1$roe)          # sample correlation -> 0.11
+
+data("wage1")
+reg = lm(wage ~ tenure, data = wage1)     # <- lm(Y ~ X, data = dataset)
+reg$coefficients                          # [1] intercept, [2] slope
+b0 = reg$coefficients[1]
+b1 = reg$coefficients[2]                  # OLS slope -> 0.18
+b0 + b1 * 5                               # predicted wage at tenure = 5 -> 5.88
+b1 * (7 - 0)                              # change in prediction, tenure 0 -> 7 = b1 * (change in x) -> 1.24
+summary(reg)$r.squared * 100              # % of variation explained (R^2 as a PERCENT) -> 12.03
+reg$residuals[2]                          # residual of the worker in row 2 -> -2.11
+reg$fitted.values[2]                      # fitted value of row 2
+wage1$wage[2] - reg$fitted.values[2]      # same residual, by hand
+
+data("bwght")
+reg = lm(bwght ~ faminc, data = bwght)
+ybar = mean(bwght$bwght)
+SSE = sum((reg$fitted.values - ybar)^2)   # explained SS -> 6819.05
+SSR = sum(reg$residuals^2)                # residual SS
+SST = sum((bwght$bwght - ybar)^2)         # total SS  (= SSE + SSR)
+c(SSE = SSE, SSR = SSR, SST = SST, R2 = SSE / SST)
+reg$coefficients[2] * 14                  # income up by 14 ($14,000) -> 1.66 oz
+
+## ---- Units of measurement (Example 2.3, D13) ----
+reg3 = lm(salary ~ roe, data = ceosal1)               # 963.19, 18.50
+ceosal1$salarydol = 1000 * ceosal1$salary             # y x 1000 -> BOTH coefficients x 1000
+lm(salarydol ~ roe, data = ceosal1)$coefficients
+ceosal1$roedec = ceosal1$roe / 100                    # x / 100  -> slope x 100, intercept same
+lm(salary ~ roedec, data = ceosal1)$coefficients
+## R^2 is the same in all three.
+
+## ---- Logs (Table 2.3) ----
+lm(log(wage) ~ educ, data = wage1)$coefficients       # log-level: 100*b1 = % change in y per 1 unit x  (8.3%)
+lm(log(salary) ~ log(sales), data = ceosal1)$coefficients  # log-log: b1 = ELASTICITY (1% x -> b1 % y)
+##   level-level  y ~ x            : +1 x       -> +b1 units of y
+##   log-level    log(y) ~ x       : +1 x       -> +100*b1 % in y
+##   level-log    y ~ log(x)       : +1% in x   -> +b1/100 units of y
+##   log-log      log(y) ~ log(x)  : +1% in x   -> +b1 % in y   (elasticity)
+## Given equations (D13):
+100 * 0.08                                # log(wage)-hat = 0.58 + 0.08*educ: +1 educ -> +8% wage
+100 * 0.08 * 4                            # +4 years educ -> about +32%
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART F: MULTIPLE REGRESSION (Ch. 3) ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## ---- Example 3.2: log(wage) on educ, exper, tenure (D18) ----
+reg = lm(log(wage) ~ educ + exper + tenure, data = wage1)
+reg$coefficients                          # [1] int, [2] educ, [3] exper, [4] tenure
+b = reg$coefficients
+100 * b[2]                                # % change in wage from +1 year educ, others fixed
+100 * b[2] * 4                            # +4 years educ
+100 * (b[3] + b[4])                       # +1 exper AND +1 tenure at the same time
+## Predict wage (y is in LOGS -> take exp() at the end)
+exp(b[1] + b[2] * 16 + b[3] * 4 + b[4] * 2)   # <- wage at educ = 16, exper = 4, tenure = 2
+
+## Predicted change from a given equation (no data needed)
+0.6 * 1 + 0.07 * 0                        # <- wage-hat = b0 + 0.6 educ + 0.07 exper: +1 educ, exper fixed
+
+## ---- Example 3.1: college GPA (D19) ----
+data("gpa1")
+slr = lm(colGPA ~ ACT, data = gpa1)
+mlr = lm(colGPA ~ ACT + hsGPA, data = gpa1)
+mlr$coefficients[2] * 10                  # change in colGPA-hat from +10 ACT, hsGPA fixed
+1.29 + 0.0094 * 30 + 0.453 * 3.0          # <- prediction from a given equation
+
+## ---- Omitted variable bias (3.23 / Example 3.3) ----
+## SLR slope = MLR slope + (slope on omitted var) * delta1,
+## where delta1 = slope from regressing OMITTED on INCLUDED
+delta1 = lm(hsGPA ~ ACT, data = gpa1)$coefficients[2]
+slr$coefficients[2]                                           # short regression slope
+mlr$coefficients[2] + mlr$coefficients[3] * delta1            # same number
+##  Direction of bias = sign(b2) x sign(delta1)   (Table 3.2)
+##     b2 > 0, delta1 > 0 -> biased UP        b2 > 0, delta1 < 0 -> biased DOWN
+##     b2 < 0, delta1 > 0 -> biased DOWN      b2 < 0, delta1 < 0 -> biased UP
+##  No bias if b2 = 0 OR the omitted variable is uncorrelated with x (delta1 = 0).
+## Check the signs with data (D20): wage on educ, omitting exper
+lm(wage ~ educ + exper, data = wage1)$coefficients[3]   # b2: sign of the exper effect (+)
+cor(wage1$educ, wage1$exper)                            # sign of delta1 (-)
+c(SLR = lm(wage ~ educ, data = wage1)$coefficients[2],  # (+)(-) -> biased DOWN:
+  MLR = lm(wage ~ educ + exper, data = wage1)$coefficients[2])  # SLR slope < MLR slope
+## A "wrong sign" usually means a confounder (D15: free lunch & test scores, poverty drives both).
+##  Ability omitted from wage ~ educ: ability raises wage (+), corr with educ (+) -> educ slope biased UP.
+##  The assumption that fails is zero conditional mean, E[U | X] = 0.
+
+## ---- Standard error by hand (D21, Dr. Loh's Nov 17 code) ----
+##  se(b_j) = sigma-hat / sqrt( SST_j * (1 - R_j^2) )
+reg   = lm(log(wage) ~ educ + exper, data = wage1)
+n     = nrow(wage1)
+k     = 2                                         # <- number of x variables
+df    = n - k - 1                                 # = reg$df.residual
+SSR   = sum(reg$residuals^2)
+sigmahat = sqrt(SSR / df)                         # = summary(reg)$sigma
+SSTj  = (n - 1) * var(wage1$educ)                 # total variation in x_j
+Rj2   = summary(lm(educ ~ exper, data = wage1))$r.squared   # x_j on the OTHER x's
+sigmahat / sqrt(SSTj * (1 - Rj2))                 # se(educ) by hand
+summary(reg)$coefficients[2, 2]                   # matches summary()
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART F2: EXAM II QUESTION TYPES (MLR + review), with the correct answers ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## ---- Variance from a probability distribution (Q12) ----
+x = c(1, 7, 12); p = c(0.3, 0.4, 0.3)             # <-
+sum(x^2 * p) - sum(x * p)^2                       # Var(X) = E[X^2] - E[X]^2 -> 18.21
+
+## ---- Sample sd (Q13) ----
+sd(c(8, 15, 3, 20, 12))                           # -> 6.5
+
+## ---- Units: x in percent -> x as a decimal (Q14) ----
+## x divided by 100 -> slope MULTIPLIED by 100
+20.59 * 100                                       # -> 2059
+## (y multiplied by c -> slope and intercept multiplied by c)
+
+## ---- Logs with a given equation (Q2, Q3, Q16) ----
+15 / 100                                          # level-log price = 40 + 15 log(sqrft): +1% sqrft -> +0.15 (thousand $)
+## log-log: slope = elasticity, so +1% x -> +0.31% y
+1.19 * 2                                          # log-log, x up 2% -> y up 2.38%
+
+## ---- Standard error of the slope (Q17) ----
+## se(b1) = sigma-hat / sqrt(SST_x),   SST_x = (n - 1) * S_x^2
+sigmahat = 8.7; n = 10; Sx = 0.5                  # <-  (S_x is an sd -> square it!)
+sigmahat / sqrt((n - 1) * Sx^2)                   # -> 5.8
+
+## ---- Bigger sample (Q18): SST up by a factor m -> sd divided by sqrt(m) ----
+7.15 / sqrt(25)                                   # -> 1.43
+
+## ---- Predicted change from a given MLR (Q20) ----
+1.6 * 2 + (-1.4) * 2                              # y-hat = 6 + 1.6 x1 - 1.4 x2, both up 2 -> 0.4
+
+## ---- ybar from the means (Q22): the OLS plane goes through the means ----
+6.2 + 2.4 * 14.5 - 2.5 * 8.8                      # -> 19
+
+## ---- Omitted variable formula (3.23) solved for the MLR slope (Q23) ----
+## btilde1 = bhat1 + bhat2 * delta1   ->   bhat1 = btilde1 - bhat2 * delta1
+btilde1 = -0.14; bhat2 = -1.29; delta1 = -0.39    # <-
+btilde1 - bhat2 * delta1                          # -> -0.64
+
+## ---- Standard error of the regression (Q25) ----
+SSR = 2112; n = 44; K = 5                         # <-
+sqrt(SSR / (n - K - 1))                           # -> 7.46
+
+## ---- Real data (Part III) ----
+data("hprice1")
+mean(hprice1$price)                               # Q27 -> 293.55
+mean(wage1$wage[wage1$female == 1])               # Q28 group mean, women -> 4.59
+
+reg = lm(log(salary) ~ log(sales), data = ceosal1)   # Q30
+reg$coefficients[2] * 23                          # log-log: sales up 23% -> salary up about 5.9%
+
+reg = lm(colGPA ~ ACT + hsGPA, data = gpa1)       # Q31: prediction
+reg$coefficients[1] + reg$coefficients[2] * 26 + reg$coefficients[3] * 3.8   # -> 3.25
+
+reg = lm(log(wage) ~ educ + exper + numdep, data = wage1)
+reg$df.residual                                   # Q32 df = n - K - 1 -> 522
+b = reg$coefficients
+exp(b[1] + b[2] * 8 + b[3] * 19 + b[4] * 2)       # Q33 y is log(wage) -> exp() -> 3.33
+
+data("wage2")                                     # Q35: bhat2 * delta1
+mlr    = lm(wage ~ educ + IQ, data = wage2)
+delta1 = lm(IQ ~ educ, data = wage2)$coefficients[2]
+mlr$coefficients[3] * delta1                      # = SLR slope - MLR slope (the bias)
+
+reg = lm(wage ~ educ + exper + IQ, data = wage2)  # Q36, Q37
+n = nrow(wage2); K = 3
+sqrt(sum(reg$residuals^2) / (n - K - 1))          # sigma-hat -> 370.76  (= summary(reg)$sigma)
+summary(lm(educ ~ exper + IQ, data = wage2))$r.squared   # R_j^2 for educ: x_j on the OTHER x's -> 0.39
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART G: CH. 4 INFERENCE: t-STATISTICS AND CRITICAL VALUES ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+##  summary(reg)$coefficients is a table: ROW = coefficient (row 1 = intercept),
+##  COLUMN 1 Estimate | 2 Std. Error | 3 t value | 4 Pr(>|t|)
+##  df = n - k - 1 = reg$df.residual     (k = number of x variables)
+
+## ---- Step 1: get the t-statistic ----
+reg = lm(log(wage) ~ educ + exper + tenure, data = wage1)   # Example 4.1
+s   = summary(reg)$coefficients
+s
+j   = 3                                   # <- ROW of your variable (exper = row 3)
+bj  = s[j, 1]                             # estimate
+sej = s[j, 2]                             # standard error
+bj / sej                                  # t for H0: beta = 0  (same as s[j, 3])
+a   = 0                                   # <- the value in H0 (beta = a)
+tval = (bj - a) / sej                     # t for H0: beta = a  (the "t value" column ONLY tests a = 0!)
+df   = reg$df.residual
+tval
+
+## ---- Step 2: critical value c ----
+alpha = 0.05                              # <- significance level
+qt(1 - alpha, df = df)                    # H1: beta > a   (right tail)      reject if t > c
+qt(alpha, df = df)                        # H1: beta < a   (left tail, c < 0) reject if t < c
+qt(1 - alpha/2, df = df)                  # H1: beta != a  (alpha/2 per tail) reject if |t| > c
+
+## ---- Step 3: decide ----
+tval > qt(1 - alpha, df = df)             # one-sided right:  TRUE = reject H0
+tval < qt(alpha, df = df)                 # one-sided left:   TRUE = reject H0
+abs(tval) > qt(1 - alpha/2, df = df)      # two-sided:        TRUE = reject H0
+
+## ---- Critical value questions with a given df (PS14 Q5, Q6) ----
+qt(0.975, df = 23)                        # two-sided 5%, df = 23 -> 2.07   (NOT 1.96!)
+qt(1 - 0.01/2, df = 39)                   # two-sided 1%, df = 39 -> 2.71
+qt(0.95, df = 40)                         # one-sided 5%, df = 40 -> 1.68
+qt(0.975, df = 40)                        # two-sided 5%, df = 40 -> 2.02 (bigger: only 2.5% in each tail)
+qt(0.05, df = 30)                         # left-tail 5%, df = 30 -> -1.70 (NEGATIVE)
+
+## ---- t from given numbers (PS14 Q7, D25) ----
+bhat = 1.27; se = 0.24; a = 0.5           # <-
+(bhat - a) / se                           # -> 3.21
+bhat = 0.8; se = 0.25; a = 1              # <-
+(bhat - a) / se                           # -> -0.8, |t| < 2 -> fail to reject
+
+## ---- Worked examples from the book ----
+## Ex 4.2  H1: beta_enroll < 0  (left tail)
+data("meap93")
+reg = lm(math10 ~ totcomp + staff + enroll, data = meap93)
+s = summary(reg)$coefficients
+c(t = s[4, 3], c = qt(0.05, df = reg$df.residual))   # t = -0.92 > -1.65 -> fail to reject
+
+## Ex 4.3  two-sided
+reg = lm(colGPA ~ hsGPA + ACT + skipped, data = gpa1)
+s = summary(reg)$coefficients
+c(t_skipped = s[4, 3], t_ACT = s[3, 3], c = qt(0.975, df = reg$df.residual))
+
+## Ex 4.4  H0: beta = 1 vs H1: beta > 1
+data("campus")
+reg = lm(log(crime) ~ log(enroll), data = campus)
+s = summary(reg)$coefficients
+t = (s[2, 1] - 1) / s[2, 2]
+c(t = t, c = qt(0.95, df = reg$df.residual))         # 2.45 > 1.66 -> reject
+
+## Ex 4.5  H0: beta = -1, two-sided
+data("hprice2")
+reg = lm(log(price) ~ log(nox) + log(dist) + rooms + stratio, data = hprice2)
+s = summary(reg)$coefficients
+t = (s[2, 1] - (-1)) / s[2, 2]                       # watch the double negative!
+c(t = t, c = qt(0.975, df = reg$df.residual))        # |t| = 0.39 < 1.96 -> fail to reject
+
+## ---- PS14 data questions ----
+data("sleep75")                                      # Q14: H1: beta_educ < 0
+reg = lm(sleep ~ totwrk + educ + age, data = sleep75)
+s = summary(reg)$coefficients
+s[3, 3]                                              # t for educ (row 3)
+c(left = qt(0.05, df = reg$df.residual), two = qt(0.975, df = reg$df.residual))
+
+data("discrim")                                      # Q17: t for prpblck (first x -> row 2)
+reg = lm(log(psoda) ~ prpblck + log(income) + prppov, data = discrim)
+summary(reg)$coefficients[2, 3]
+
+data("hprice1")                                      # Q20: H0: beta1 = 1 (keep 4+ decimals)
+reg = lm(log(price) ~ log(assess), data = hprice1)
+s = summary(reg)$coefficients
+(s[2, 1] - 1) / s[2, 2]
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART H: CH. 4: p-VALUES AND CONFIDENCE INTERVALS ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+##  p-value = smallest alpha at which we reject H0.   Reject H0 if alpha > p.
+##  p < 0.01 -> reject at 1% AND 5%.   0.01 < p < 0.05 -> reject at 5% only.   p > 0.05 -> fail at both.
+
+## ---- p-values ----
+## H0: beta = 0 -> read it from column 4
+reg = lm(log(salary) ~ log(sales) + log(mktval) + ceoten, data = ceosal2)   # PS15 Q9
+s = summary(reg)$coefficients
+s
+s[3, 4]                                   # p-value for log(mktval) (row 3, column 4)
+
+## H0: beta = a (a != 0) -> build it yourself (PS15 Q12, Q13)
+df = reg$df.residual
+t  = (s[2, 1] - 0.2) / s[2, 2]            # <- H0: beta_log(sales) = 0.2
+t
+2 * (1 - pt(abs(t), df = df))             # TWO-sided p-value
+1 - pt(t, df = df)                        # one-sided p, H1: beta > a
+pt(t, df = df)                            # one-sided p, H1: beta < a
+
+## ---- Confidence intervals ----
+confint(reg, level = 0.95)                # 95% CI for every coefficient (PS15 Q14: row log(sales))
+confint(reg, level = 0.99)                # 99% CI (PS15 Q11: is 0 inside the log(mktval) row?)
+confint(reg, level = 0.95)[2, 1]          # just the LOWER bound for row 2
+confint(reg, level = 0.95)[2, 2]          # just the UPPER bound
+
+## By hand: b +/- c * se, with c = qt(1 - alpha/2, df)
+bhat = -1.92; se = 1.94; df = 28          # <- PS15 Q6
+c95  = qt(0.975, df = df)                 # with this df it is NOT 1.96
+c(lower = bhat - c95 * se, upper = bhat + c95 * se)
+
+bhat = 0.30; se = 0.10                    # <- D26 problem, c = 1.96
+c(lower = bhat - 1.96 * se, upper = bhat + 1.96 * se)   # [0.10, 0.50]
+
+## ---- Using a CI to test ----
+##  a INSIDE the (1 - alpha) CI  -> FAIL to reject H0: beta = a (two-sided, level alpha)
+##  a OUTSIDE                    -> REJECT
+##  95% CI <-> 5% test;  99% CI <-> 1% test.  99% CI is WIDER (qt(0.995) > qt(0.975)).
+##  PS15 Q7:  95% CI [-0.30, 0.10]: 0 inside -> fail to reject beta = 0; 0.2 outside -> reject beta = 0.2
+##  PS15 Q8:  99% CI [-0.05, 0.40]: 0 inside -> fail to reject at 1% (says nothing about 5%)
+
+
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## PART I: CONCEPT ANSWERS (multiple choice) ====
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+## DATA TYPES: one unit over time = TIME SERIES; many units at one time = CROSS-SECTION
+##   (wage1); same units over several times = PANEL.
+## CORRELATION IS NOT CAUSATION: police & crime both higher in big cities (a confounder).
+## MODEL PARTS in Y = b0 + b1 X + U:
+##   Y = dependent variable, X = independent variable, U = error term,
+##   b0 = intercept parameter, b1 = slope parameter.  (Y-hat = fitted value, U-hat = residual)
+## ZERO CONDITIONAL MEAN E[U | X] = 0: the average of the unobservables doesn't change with X.
+##   It FAILS when something in U is correlated with X (fertilizer on better land;
+##   ability and educ). Then OLS is biased.
+## RESIDUAL = actual - fitted. Negative residual -> OLS OVER-predicted. Positive -> UNDER-predicted.
+## Every point exactly on the line -> SSR = 0 and R^2 = 1.
+## R^2 = 0.62 -> 62% of the SAMPLE VARIATION in y is explained by x (NOT causation, NOT "62% on the line").
+## Low R^2 is normal and does not mean OLS is biased.
+## Unbiased = the AVERAGE of b-hat over many samples equals the true beta.
+## ceteris paribus = holding the other x's fixed (that's what each MLR slope measures).
+##   colGPA-hat = 1.29 + 0.0094 ACT + 0.453 hsGPA: +1 hsGPA -> +0.453, HOLDING ACT FIXED.
+## Y-bar is a RANDOM variable (changes sample to sample); mu_Y is a FIXED number.
+##
+## MLR ASSUMPTIONS (Exam II)
+##   MLR3 no perfect collinearity: FAILS if one x is an exact combination of others
+##     (food + nonfood = total spending). Correlated but not perfectly is FINE.
+##   MLR4 zero conditional mean: FAILS when an omitted factor in U affects y AND is
+##     correlated with x (family income & class size) -> x is "endogenous", OLS biased.
+##   Omitted variable bias example: price on bedrooms, leaving out sqft. Sqft raises price (+),
+##     more bedrooms -> bigger (+) -> biased UPWARD.
+##   Gauss-Markov (MLR1-5): OLS is BLUE. "Best" = SMALLEST VARIANCE among linear unbiased estimators.
+##   Var(b_j) = sigma^2 / [SST_j (1 - R_j^2)] is LARGER when:
+##     sigma^2 larger, R_j^2 closer to 1 (x_j tied to the other x's), SST_j smaller (less variation in x_j).
+##     A larger sample makes it SMALLER. The true beta_j doesn't matter.
+##   R_j^2 comes from regressing x_j on the OTHER x's: lm(tenure ~ educ + exper).
+##
+## HYPOTHESIS TESTS
+##   H0 is the baseline (beta = 0). H1 is what you're looking for evidence of:
+##     "reduces/lowers" -> H1: beta < 0     "raises/increases" -> H1: beta > 0
+##     "any effect / either direction" -> H1: beta != 0
+##   Significance level alpha = probability of rejecting H0 when it is TRUE.
+##   Smaller alpha -> bigger c -> HARDER to reject.
+##   Two-sided c is bigger than one-sided c: alpha is split, 2.5% in each tail.
+##   Against H1: beta > 0 only a large POSITIVE t counts: t = -2.50 -> fail to reject against
+##     beta > 0, but |t| = 2.50 > 2.02 -> reject against beta != 0.
+##   t = 2.30 with c(5%) = 1.98 and c(1%) = 2.63 -> significant at 5% but not 1%.
+##   "Fail to reject" = the data are not strong enough evidence that beta != 0.
+##     It does NOT prove beta = 0, and it does NOT mean b-hat = 0.
+##   p-value = smallest significance level at which we would reject H0
+##     (NOT the probability that H0 is true).
+##   Statistically significant != economically large (and vice versa).
+## ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
